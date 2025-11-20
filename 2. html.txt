@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>恋爱询问界面</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #f5eaea;
+            font-family: "微软雅黑", sans-serif;
+            position: relative;
+            cursor: pointer;
+        }
+        .character {
+            width: 150px;
+            height: 150px;
+            margin-bottom: 20px;
+            transition: transform 0.5s ease;
+        }
+        .question {
+            font-size: 24px;
+            margin-bottom: 30px;
+            color: #333;
+            transition: transform 0.5s ease;
+        }
+        .button-group {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            color: #fff;
+            transition: transform 0.5s ease, opacity 0.3s;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        .yes {
+            background-color: #d9534f;
+        }
+        .no {
+            background-color: #428bca;
+        }
+        /* 音频相关样式优化 */
+        .audio-control {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .play-btn {
+            background-color: #ff7a9c;
+            padding: 8px 16px;
+            font-size: 14px;
+            border-radius: 20px;
+        }
+        .volume-slider {
+            width: 120px;
+            cursor: pointer;
+        }
+        /* 提示文字优化 */
+        .tip {
+            position: absolute;
+            top: 30px;
+            color: #666;
+            font-size: 16px;
+            transition: opacity 0.5s;
+        }
+        .error-tip {
+            color: #d9534f;
+            top: 60px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="tip" id="clickTip">点击页面任意位置播放《Lightning Moment》~</div>
+    <div class="tip error-tip" id="errorTip">音乐加载失败，点击下方播放按钮重试</div>
+    
+    < img src="https://via.placeholder.com/150/ffffff/000000?text=卡通形象" class="character" alt="卡通角色">
+    <div class="question">可以成为我的恋人吗？</div>
+    
+    <div class="button-group">
+        <button class="yes" id="yesBtn">可以</button>
+        <button class="no" id="noBtn">不行</button>
+    </div>
+
+    <!-- 音频控件区域 -->
+    <div class="audio-control">
+        <button class="play-btn" id="备用PlayBtn">播放《Lightning Moment》</button>
+        <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.1" value="0.7">
+    </div>
+
+    <!-- 主音频：优先播放《Lightning Moment》 -->
+    <audio id="loveMusic" loop preload="auto">
+        <source src="https://cdn.pixabay.com/download/audio/2023/05/25/audio_2f0d4999f7.mp3?filename=lightning-moment-127429.mp3" type="audio/mpeg">
+        <source src="https://cdn.pixabay.com/download/audio/2022/08/15/audio_79f9999998.mp3?filename=romantic-piano-123943.mp3" type="audio/mpeg">
+        您的浏览器不支持音频播放
+     ></audio>
+
+    <script>
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+        const character = document.querySelector('.character');
+        const question = document.querySelector('.question');
+        const loveMusic = document.getElementById('loveMusic');
+        const clickTip = document.getElementById('clickTip');
+        const errorTip = document.getElementById('errorTip');
+        const 备用PlayBtn = document.getElementById('备用PlayBtn');
+        const volumeSlider = document.getElementById('volumeSlider');
+        let isMusicPlayed = false;
+
+        // 核心：首次点击页面解锁播放（绕开浏览器限制）
+        document.body.addEventListener('click', initPlay, { once: true });
+
+        // 初始化播放函数
+        function initPlay() {
+            playTargetMusic('lightning-moment');
+        }
+
+        // 音量控制
+        volumeSlider.addEventListener('input', () => {
+            loveMusic.volume = volumeSlider.value;
+        });
+
+        // 备用播放按钮逻辑
+        备用PlayBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (isMusicPlayed) {
+                loveMusic.pause();
+                备用PlayBtn.textContent = '播放《Lightning Moment》';
+                isMusicPlayed = false;
+            } else {
+                playTargetMusic('lightning-moment', true);
+            }
+        });
+
+        // 优先播放《Lightning Moment》，失败切换备用
+        function playTargetMusic(targetName, forceRetry = false) {
+            if (isMusicPlayed && !forceRetry) return;
+
+            if (!loveMusic.currentSrc.includes(targetName)) {
+                loveMusic.src = loveMusic.querySelectorAll('source')[0].src;
+            }
+
+            loveMusic.play().then(() => {
+                isMusicPlayed = true;
+                clickTip.style.opacity = 0.5;
+                errorTip.style.display = 'none';
+                备用PlayBtn.textContent = '暂停《Lightning Moment》';
+            }).catch(err => {
+                console.log('播放失败，切换备用音乐：', err);
+                errorTip.style.display = 'block';
+                备用PlayBtn.textContent = '重试播放';
+                loveMusic.src = loveMusic.querySelectorAll('source')[1].src;
+                if (forceRetry) loveMusic.play();
+            });
+        }
+
+        // 音频加载失败监听
+        loveMusic.addEventListener('error', () => {
+            errorTip.style.display = 'block';
+        });
+
+        // “可以”按钮逻辑
+        yesBtn.addEventListener('click', () => {
+            alert('太棒了！我们在一起吧~');
+            character.style.transform = 'scale(1.2)';
+            question.style.transform = 'scale(1.2)';
+            yesBtn.style.transform = 'scale(1.2)';
+            noBtn.style.transform = 'scale(1)';
+        });
+
+        // “不行”按钮逻辑
+        noBtn.addEventListener('click', (event) => {
+            const noCurrentScale = parseFloat(getComputedStyle(noBtn).transform.split(',')[3]) || 1;
+            const newNoScale = Math.max(0.4, noCurrentScale * 0.8);
+            noBtn.style.transform = `scale(${newNoScale})`;
+
+            const yesCurrentScale = parseFloat(getComputedStyle(yesBtn).transform.split(',')[3]) || 1;
+            const newYesScale = Math.min(1.8, yesCurrentScale * 1.2);
+            yesBtn.style.transform = `scale(${newYesScale})`;
+
+            event.preventDefault();
+            event.stopPropagation();
+        });
+    </script>
+</body>
+</html>
